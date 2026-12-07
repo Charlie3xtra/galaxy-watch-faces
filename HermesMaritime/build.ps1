@@ -13,6 +13,11 @@ $dir=Join-Path $env:TEMP ("maritime-"+[guid]::NewGuid())
 $null=New-Item -Type Directory "$dir/java","$dir/lib","$dir/dex"
 $key="$env:USERPROFILE/.android/artist-local.p12"
 if(!(Test-Path $key)){throw "Missing signing key used by Artist 1.0"}
+function Write-TokenResource($token) {
+  $xml='<resources><string name="default_wf_token" translatable="false">'+$token+'</string></resources>'
+  [IO.File]::WriteAllText("$PSScriptRoot/engine/res/values/push_token.xml",$xml)
+}
+Write-TokenResource ((Get-Content "$PSScriptRoot/engine/assets/push-token.txt" -Raw).Trim())
 Run "$BuildTools/aapt2.exe" @('compile','--dir',"$PSScriptRoot/engine/res",'-o',"$dir/host-symbols.zip")
 Run "$BuildTools/aapt2.exe" @('link','-I',$Platform,'--manifest',"$PSScriptRoot/engine/AndroidManifest.xml",'--java',"$dir/generated",'-o',"$dir/host-symbols.apk","$dir/host-symbols.zip")
 $src=Get-ChildItem "$PSScriptRoot/engine/src/*.java" | ForEach-Object FullName
@@ -31,11 +36,16 @@ foreach($target in @('face','engine')) {
   $raw="$dir/$target.apk"
   Run "$BuildTools/aapt2.exe" @('compile','--dir',"$project/res",'-o',"$dir/$target.zip")
   $extra=@()
-  if($target -eq 'engine'){$extra=@('-A',"$project/assets")}
+  if($target -eq 'engine'){
+    $null=New-Item -Type Directory "$dir/assets"
+    Copy-Item "$project/assets/*" "$dir/assets"
+    Move-Item "$dir/assets/maritime.wff" "$dir/assets/default_watchface.apk"
+    $extra=@('-A',"$dir/assets")
+  }
   Run "$BuildTools/aapt2.exe" (@('link','-I',$Platform,'--manifest',"$project/AndroidManifest.xml",'--min-sdk-version','36','--target-sdk-version','36','-o',$raw,"$dir/$target.zip")+$extra)
   if($target -eq 'engine'){Run jar @('uf',$raw,'-C',"$dir/dex",'classes.dex')}
   Run "$BuildTools/zipalign.exe" @('-f','4',$raw,"$dir/aligned-$target.apk")
-  $out=if($target -eq "face"){"$dir/validated-face.apk"}else{"$PSScriptRoot/HermesMaritime-1.1.apk"}
+  $out=if($target -eq "face"){"$dir/validated-face.apk"}else{"$PSScriptRoot/HermesMaritime-1.2.apk"}
   Run "$BuildTools/apksigner.bat" @('sign','--v4-signing-enabled','false','--ks',$key,'--ks-pass','pass:android','--ks-key-alias','artist','--out',$out,"$dir/aligned-$target.apk")
   Run "$BuildTools/apksigner.bat" @('verify','--verbose',$out)
   if($target -eq "face"){
@@ -44,5 +54,6 @@ foreach($target in @('face','engine')) {
     if($msg -notmatch '(?i)token[\s:=]+([^\s]+)'){throw $msg}
     Copy-Item -LiteralPath $out -Destination "$PSScriptRoot/engine/assets/maritime.wff" -Force
     [IO.File]::WriteAllText("$PSScriptRoot/engine/assets/push-token.txt",$matches[1])
+    Write-TokenResource $matches[1]
   }
 }

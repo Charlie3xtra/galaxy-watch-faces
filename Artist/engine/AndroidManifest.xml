@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.artist.watchface" android:versionCode="10" android:versionName="4.5">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.artist.watchface" android:versionCode="11" android:versionName="4.6">
  <queries><intent><action android:name="com.google.wear.ACTION_PUSH_WATCH_FACES"/></intent><package android:name="com.google.android.wearable.app"/></queries>
  <uses-feature android:name="android.hardware.type.watch" android:required="true"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -8,11 +8,19 @@
  <uses-permission android:name="com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE"/>
  <application android:name="local.artist.engine.ArtistApp" android:label="@string/face_name" android:icon="@drawable/preview" android:allowBackup="false" android:supportsRtl="true">
   <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
+  <meta-data android:name="com.google.android.wearable.marketplace.DEFAULT_WATCHFACE_VALIDATION_TOKEN" android:value="@string/default_wf_token"/>
+  <receiver android:name="local.artist.engine.Upgrade" android:exported="false">
+   <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+  </receiver>
+  <service android:name="local.artist.engine.Upgrade$Repair" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
   <uses-library android:name="wear-sdk" android:required="true"/>
   <activity android:name="local.artist.engine.WakeSettings" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar">
 
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.INFO"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
   </activity>
+  <activity-alias android:name="local.artist.engine.FirstRun" android:targetActivity="local.artist.engine.WakeSettings" android:exported="true">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity-alias>
   <service android:name="local.artist.engine.WakeListener" android:foregroundServiceType="specialUse" android:exported="false">
    <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled watch-face wake transitions when the portrait has expired. No wake locks or polling."/>
   </service>

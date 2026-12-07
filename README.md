@@ -34,9 +34,11 @@
 | :---: | :---: |
 | <a href="Artist/screenshots/active.png"><img src="Artist/screenshots/active.png" width="220" alt="艺术家 Artist · 亮屏"></a> | <a href="Artist/screenshots/ambient.png"><img src="Artist/screenshots/ambient.png" width="220" alt="艺术家 Artist · 息屏"></a> |
 
-在支持 Watch Face Push 的 Wear OS 6 或更新版本手表上安装 APK，并打开一次。首次替换当前表盘时，按 Wear OS 提示确认。首次使用从安装器点「打开」。艺术家仅在表盘选择器中展示，应用抽屉中没有图标。点按可换脸，距离上次换脸超过一小时后再次亮屏也会换脸。息屏显示同一张脸的轮廓。
+点按可换脸，距离上次换脸超过一小时后再次亮屏也会换脸。息屏显示同一张脸的轮廓。
 
-[下载艺术家 4.5](https://github.com/Charlie3xtra/galaxy-watch-faces/releases/download/artist-v4.5/Artist-4.5.apk) · [固件素材与索引](https://github.com/Charlie3xtra/watchos-face-assets)
+两款均需 Wear OS 6 或更高版本（API 36+）。请把 APK 安装到手表。安装后可长按盘面，在「添加表盘」中选择。如果列表缺少表盘，或艺术家只有静态人脸，请在手表应用列表打开同名入口一次，完成后入口会自动隐藏。
+
+[下载艺术家 4.6](https://github.com/Charlie3xtra/galaxy-watch-faces/releases/download/artist-v4.6/Artist-4.6.apk) · [固件素材与索引](https://github.com/Charlie3xtra/watchos-face-assets)
 
 ![艺术家](Artist/selector.png)
 
@@ -114,7 +116,7 @@ The default lavender and three numeral silhouettes were sampled from the Apple g
 | --- | --- | --- |
 | <img src="HermesMaritime/screenshots/active.png" width="180" alt="蓝色秒圈"> | <img src="HermesMaritime/screenshots/countdown.png" width="180" alt="系统倒计时"> | <img src="HermesMaritime/screenshots/ambient.png" width="180" alt="息屏蓝白数字"> |
 
-[下载 Hermès 航海 1.1](https://github.com/Charlie3xtra/galaxy-watch-faces/releases/tag/hermes-maritime-1.1) · [系统计时器暂停实拍](HermesMaritime/screenshots/paused.png)
+[下载 Hermès 航海 1.2](https://github.com/Charlie3xtra/galaxy-watch-faces/releases/tag/hermes-maritime-1.2) · [系统计时器暂停实拍](HermesMaritime/screenshots/paused.png)
 
 单 APK。安装后打开一次登记表盘。左侧字标沿秒圈弯曲。开启手表的通知读取授权后，直接使用三星系统计时器；表盘会在双行时钟上方显示系统通知中的剩余时间，暂停时显示暂停标记，取消后恢复蓝色秒圈。橙圈表示当前一分钟的剩余秒数。没有独立计时设置页。通知由设备本地处理，仅解析三星计时器数据。在测试手表上未找到可从应用启动的通知授权设置页面；已授权的测试设备日常使用无需调试。若三星更新其计时通知格式，可能需要更新适配。
 ## 人像 · Portraits

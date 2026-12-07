@@ -6,6 +6,7 @@ import android.support.wearable.complications.*;
 
 public final class RaceProvider extends ComplicationProviderService {
     @Override public void onComplicationUpdate(int id,int type,ComplicationManager mgr){
+        Registration.finishSetup(this);
         if(type!=ComplicationData.TYPE_RANGED_VALUE){mgr.noUpdateRequired(id);return;}
         Race r=new Race(this);String mode=r.mode();long left=r.remaining();
         long deadline=Math.floorDiv(System.currentTimeMillis()+left+999,1000);

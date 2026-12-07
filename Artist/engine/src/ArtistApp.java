@@ -1,6 +1,7 @@
 package local.artist.engine;
 
 import android.app.*;
+import android.graphics.drawable.Icon;
 import android.content.*;
 import android.os.PowerManager;
 import java.util.Random;
@@ -58,7 +59,51 @@ public final class ArtistApp extends Application {
             .putString("current",encode(Morph.next(rng,decode(old))))
             .putBoolean("forward",!forward()).commit();
     }
+    private String cachedKey="";
+    private byte[] cachedAtlas;
+    private Portrait painter;
+    PortraitFrame frame() {
+        ArtistApp app=this;
+        String prev=app.previous(), next=app.current();
+        boolean forward=app.forward();
+        String key=prev+next+forward;
+        try {
+            if(!key.equals(cachedKey)) {
+                if(painter==null) painter=new Portrait(app);
+                cachedAtlas=painter.atlas(ArtistApp.decode(prev),ArtistApp.decode(next),forward);
+                cachedKey=key;
+            }
+        } catch(java.io.IOException err) { throw new IllegalStateException(err); }
+        PendingIntent tap=PendingIntent.getBroadcast(app,0,new Intent(app,Tap.class).setAction("local.artist.NEXT"),
+                PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        Icon image=Icon.createWithData(cachedAtlas,0,cachedAtlas.length);
+        return new PortraitFrame(image,tap,forward?"A":"B");
+    }
     void requestUpdate() {
+        try {
+            com.google.wear.services.complications.ComplicationsManager manager=com.google.wear.Sdk.getWearManager(
+                this,com.google.wear.services.complications.ComplicationsManager.class);
+            if(manager==null){legacyUpdate();return;}
+            ComponentName provider=new ComponentName(this,PortraitService.class);
+            manager.getActiveComplicationConfigsAsync(getMainExecutor(),new android.os.OutcomeReceiver<java.util.List<com.google.wear.services.complications.ActiveComplicationConfig>,Throwable>(){
+                public void onResult(java.util.List<com.google.wear.services.complications.ActiveComplicationConfig> configs){
+                    boolean found=false;
+                    for(com.google.wear.services.complications.ActiveComplicationConfig entry:configs){
+                        com.google.wear.services.complications.ComplicationSlotConfig slot=entry.getConfig();
+                        if(!provider.equals(slot.getProviderComponent()) || slot.getDataType()!=android.support.wearable.complications.ComplicationData.TYPE_LONG_TEXT)continue;
+                        found=true;
+                        manager.updateComplication(slot.getId(),frame().data(ArtistApp.this,provider),getMainExecutor(),new android.os.OutcomeReceiver<Void,Throwable>(){
+                            public void onResult(Void result){}
+                            public void onError(Throwable error){legacyUpdate();}
+                        });
+                    }
+                    if(!found)legacyUpdate();
+                }
+                public void onError(Throwable error){legacyUpdate();}
+            });
+        } catch(RuntimeException | LinkageError error){legacyUpdate();}
+    }
+    private void legacyUpdate() {
         String prefix="android.support.wearable.complications.";
         Intent refresh=new Intent(prefix+"ACTION_REQUEST_UPDATE_ALL").setPackage("com.google.android.wearable.app");
         refresh.putExtra(prefix+"EXTRA_PROVIDER_COMPONENT",new ComponentName(this,PortraitService.class));

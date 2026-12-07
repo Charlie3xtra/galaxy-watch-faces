@@ -18,8 +18,6 @@ public final class WakeSettings extends Activity {
     private WatchFacePushManager manager;
     private static final String ACTIVATE="com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE";
     private String slot;
-    private ParcelFileDescriptor upload;
-    private void closeUpload(){if(upload!=null){try{upload.close();}catch(IOException ignored){} upload=null;}}
     private TextView status;
     private Button apply;
     private <T,E extends Throwable> OutcomeReceiver<T,E> callback(Consumer<T> ok) {
@@ -29,7 +27,7 @@ public final class WakeSettings extends Activity {
         };
     }
     private void fail(Throwable err) {
-        closeUpload();android.util.Log.e("ArtistPush","Watch face registration",err);
+        android.util.Log.e("ArtistPush","Watch face registration",err);
         status.setText(R.string.setup_error);
         apply.setVisibility(android.view.View.VISIBLE);apply.setText(R.string.retry);apply.setEnabled(true);
     }
@@ -52,33 +50,12 @@ public final class WakeSettings extends Activity {
     }
     private void register() {
         apply.setEnabled(false);
-        if(manager==null){fail(new IllegalStateException("Watch Face Push unavailable"));return;}
-        if(getPackageManager().resolveService(new Intent("com.google.wear.ACTION_PUSH_WATCH_FACES"),PackageManager.MATCH_SYSTEM_ONLY)==null){fail(new IllegalStateException("System watch face service unavailable"));return;}
-        manager.listWatchFaceSlots(getMainExecutor(),callback((ListWatchFaceSlotsResponse response)->{
-            for(WatchFaceSlot face:response.getInstalledWatchFaceSlots()){
-                if(face.getPackageName().equals(getPackageName()+".watchfacepush.portrait") && face.getVersionCode()>=9){ready(face);return;}
-                if(face.getPackageName().equals(getPackageName()+".watchfacepush.artist") || face.getPackageName().equals(getPackageName()+".watchfacepush.portrait")){
-
-                    push(face.getSlotId());return;
-                }
-            }
-            push(null);
-        }));
-    }
-    private void push(String id) {
-        try {
-            File file=new File(getCacheDir(),"portrait.apk");
-            try(InputStream in=getAssets().open("portrait.wff")){Files.copy(in,file.toPath(),StandardCopyOption.REPLACE_EXISTING);}
-            String token;
-            try(BufferedReader in=new BufferedReader(new InputStreamReader(getAssets().open("push-token.txt"),StandardCharsets.UTF_8))){token=in.readLine().trim();}
-            { upload=ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY);
-                if(id==null)manager.addWatchFace(upload,token,getMainExecutor(),callback(this::ready));
-                else manager.updateWatchFace(id,upload,token,getMainExecutor(),callback(this::ready));
-            }
-        }catch(Exception err){fail(err);}
+        new Registration(this,this::ready,this::fail).run();
     }
     private void ready(WatchFaceSlot face) {
-        closeUpload();slot=face.getSlotId();android.util.Log.i("ArtistPush","Registered "+face.getPackageName());
+        Registration.finishSetup(this);
+        ((ArtistApp)getApplication()).requestUpdate();
+        slot=face.getSlotId();android.util.Log.i("ArtistPush","Registered "+face.getPackageName());
         manager.isWatchFaceActive(face.getPackageName(),getMainExecutor(),callback(active->{
             if(active){finish();return;}
             if(getPreferences(0).getBoolean("activationUsed",false)){
